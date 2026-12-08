@@ -111,6 +111,15 @@ const driversApi = driversApiConfig.injectEndpoints({
       invalidatesTags: ["Drivers"],
     }),
 
+    deleteVehicleDocument: builder.mutation({
+  query: ({ vehicleId, type, photoIndex }) => ({
+    url: `/v1/admin/drivers/vehicles/${vehicleId}/documents/${type}`,
+    method: "DELETE",
+    params: photoIndex !== undefined ? { photoIndex } : undefined,
+  }),
+  invalidatesTags: ["Drivers"],
+}),
+
     getDocumentHistory: builder.query({
       query: (driverId) => ({
         url: `/v1/admin/drivers/document-history/${driverId}`,
@@ -168,6 +177,7 @@ export const {
   useAddDriversDocumentMutation,
   useUpdateDriversDocumentMutation,
   useDeleteDriversDocumentMutation,
+  useDeleteVehicleDocumentMutation,
   useGetDocumentHistoryQuery,
   useGetApprovedDriversCountQuery,
   useGetVehicleUploadedCountQuery,

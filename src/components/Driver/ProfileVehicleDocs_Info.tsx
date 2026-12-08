@@ -36,6 +36,7 @@ import {
   useDeleteDriversDocumentMutation,
   useGetDocumentHistoryQuery,
   useDeleteUserMutation,
+  useDeleteVehicleDocumentMutation,
 } from "@/redux/services/Slices/driverApiSlice";
 import {
   useApproveVehicleMutation,
@@ -200,7 +201,7 @@ console.log(driverId, profile);
   const [addDocument] = useAddDriversDocumentMutation();
   const [updateDocument] = useUpdateDriversDocumentMutation();
   const [deleteDocument] = useDeleteDriversDocumentMutation();
-
+const [deleteVehicleDocument] = useDeleteVehicleDocumentMutation();
   // Delete driver (user) mutation
   const [deleteUser, { isLoading: deleteUserLoading }] = useDeleteUserMutation();
 
@@ -394,6 +395,7 @@ console.log(driverId, profile);
           if (photo) {
             vehicleDocs.push({
               id: `vehicle-photo-${vehicle.id || index}-${photoIndex}`,
+              photoIndex,
               verification_type: "vehicle",
               document_type_label: `Vehicle Photo ${photoIndex + 1}`,
               status: vehicleStatus,
@@ -665,21 +667,26 @@ console.log(driverId, profile);
     }
   };
 
-  const handleDeleteDocument = async (
-    docId: string,
-    onModalClose?: () => void
-  ) => {
-    try {
-      await deleteDocument(docId).unwrap();
-      toast.success("Document deleted successfully");
-      refetchDocs();
-      refetchHistory();
-      onModalClose?.();
-    } catch (error: any) {
-      console.error("Failed to delete document:", error);
-      toast.error(error?.data?.message || "Failed to delete document");
+const handleDeleteDocument = async (doc: any, onModalClose?: () => void) => {
+  try {
+    if (doc?.verifiable_type === "vehicle") {
+      await deleteVehicleDocument({
+        vehicleId: doc.vehicleId,
+        type: doc.verification_type, // "insurance" | "registration_doc" | "vehicle"
+        photoIndex: doc.photoIndex,
+      }).unwrap();
+    } else {
+      await deleteDocument(doc.id).unwrap();
     }
-  };
+    toast.success("Document deleted successfully");
+    refetchDocs();
+    refetchHistory();
+    onModalClose?.();
+  } catch (error: any) {
+    console.error("Failed to delete document:", error);
+    toast.error(error?.data?.message || "Failed to delete document");
+  }
+};
 
   const getDocumentIcon = (type: string) => {
     switch (type) {
@@ -1620,7 +1627,7 @@ console.log(driverId, profile);
                                               <Button
                                                 className="px-4 py-2 text-sm font-medium text-white bg-red-600 w-full hover:bg-red-700 rounded-md"
                                                 onClick={() =>
-                                                  handleDeleteDocument(doc?.id)
+                                                  handleDeleteDocument(doc)
                                                 }
                                               >
                                                 Yes, Delete
