@@ -85,11 +85,11 @@ export function DriverTable({
                       </small>
                       <small className="mt-1 font-light flex gap-x-2">
                         <span className="font-normal">Latitude:</span>{" "}
-                        {data.departureLatlong[0].latitude}
+                        {data?.departureLatlong?.[0]?.latitude ?? "—"}
                       </small>
                       <small className="mt-1 font-light flex gap-x-2">
                         <span className="font-normal">Longitude:</span>{" "}
-                        {data.departureLatlong[0].longitude}
+                        {data?.departureLatlong?.[0]?.longitude ?? "—"}
                       </small>
                     </div>
                   </TableCell>

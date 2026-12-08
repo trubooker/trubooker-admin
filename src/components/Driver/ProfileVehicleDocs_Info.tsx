@@ -688,6 +688,8 @@ const handleDeleteDocument = async (doc: any, onModalClose?: () => void) => {
   }
 };
 
+
+
   const getDocumentIcon = (type: string) => {
     switch (type) {
       case "license":
