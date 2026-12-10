@@ -474,12 +474,20 @@ const Slug = () => {
               </CardTitle>
               <div className="grid xl:grid-cols-3 grid-cols-1 mt-3 gap-4 ">
                 <div className="col-span-2 h-[500px]">
-                  <MapComponent
+                  {/* <MapComponent
                     //busStops={details?.busStop}
                     busstop_latlong={details?.busstopLatlong}
                     departure={details?.departureLatlong}
                     arrival={details?.arrivalDestination?.[0]}
-                  />
+                  /> */}
+
+                  <MapComponent
+  busstop_latlong={details?.busstopLatlong}
+  departure={details?.departureLatlong}
+  arrival={details?.arrivalDestination?.[0]}
+  tripId={id}
+  tripStatus={details?.status}
+/>
                 </div>
                 <div>
                   <Timeline stops={details?.busStop} station={details} />
