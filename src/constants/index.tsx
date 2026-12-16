@@ -14,7 +14,8 @@ import { TbUserStar } from "react-icons/tb";
 import { MdErrorOutline } from "react-icons/md";
 import { BiTrip } from "react-icons/bi";
 import { LinkItem } from "@/types";
-
+import { MdOutlineSos } from "react-icons/md";
+import { TbBroadcast } from "react-icons/tb";
 export const NavLinks: LinkItem[] = [
   {
     id: 1,
@@ -39,6 +40,18 @@ export const NavLinks: LinkItem[] = [
     title: "Trips",
     icon: BiTrip,
     link: "/trips",
+  },
+  {
+    id: 10,
+    title: "SOS Alerts",
+    icon: MdOutlineSos,
+    link: "/sos",
+  },
+  {
+    id: 11,
+    title: "Live Trips",
+    icon: TbBroadcast,
+    link: "/live",
   },
   {
     id: 4,

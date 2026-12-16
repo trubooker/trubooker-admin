@@ -1,7 +1,7 @@
 import { api } from "../apiSlice";
 
 const tripsApiConfig = api.enhanceEndpoints({
-  addTagTypes: ["Trips", "TripRequests", "NoShows"],
+  addTagTypes: ["Trips", "TripRequests", "NoShows", "PassengerRefunds"],
 });
 
 const tripsApi = tripsApiConfig.injectEndpoints({
@@ -44,9 +44,7 @@ const tripsApi = tripsApiConfig.injectEndpoints({
 
     approveTripRequest: builder.mutation({
       query: (
-        arg:
-          | string
-          | { tripid: string; tripId?: string; adminNote?: string },
+        arg: string | { tripid: string; tripId?: string; adminNote?: string }
       ) => {
         const { tripid, ...body } =
           typeof arg === "string" ? { tripid: arg } : arg;
@@ -83,10 +81,10 @@ const tripsApi = tripsApiConfig.injectEndpoints({
     }),
 
     // ============================================================
-    // ADMIN — No-Show / Driver Refund endpoints
+    // ADMIN — Driver Refunds (driver reports passenger)
+    // /v1/admin/no-shows
     // ============================================================
 
-    // 3) List no-shows with optional status filter + pagination
     getAllNoShows: builder.query({
       query: ({ status, page = 1, limit = 20 }: any = {}) => ({
         url: `/v1/admin/no-shows`,
@@ -94,7 +92,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         params: { status, page, limit },
       }),
       providesTags: ["NoShows"],
-      // 👇 DEBUG LOG: fires whenever the query resolves with data
       async onQueryStarted(arg, { queryFulfilled }) {
         console.log(
           "[getAllNoShows] 🚀 Request params:",
@@ -126,14 +123,12 @@ const tripsApi = tripsApiConfig.injectEndpoints({
       },
     }),
 
-    // 4) Single no-show details
     getSingleNoShow: builder.query({
       query: (id: string) => ({
         url: `/v1/admin/no-shows/${id}`,
         method: "GET",
       }),
       providesTags: (result, error, id) => [{ type: "NoShows", id }],
-      // 👇 DEBUG LOG: fires whenever a single no-show is fetched
       async onQueryStarted(id, { queryFulfilled }) {
         console.log("[getSingleNoShow] 🚀 Requesting id:", id);
         try {
@@ -142,39 +137,14 @@ const tripsApi = tripsApiConfig.injectEndpoints({
             "[getSingleNoShow] ✅ Full response:",
             JSON.stringify(data, null, 2)
           );
-          console.log(
-            "[getSingleNoShow] 🧾 No-show payload:",
-            JSON.stringify(data?.result ?? data?.data ?? data, null, 2)
-          );
-          console.log(
-            "[getSingleNoShow] 📍 Coordinates:",
-            {
-              latitude: data?.result?.latitude ?? data?.data?.latitude,
-              longitude: data?.result?.longitude ?? data?.data?.longitude,
-            }
-          );
-          console.log(
-            "[getSingleNoShow] 🕒 Reported at:",
-            data?.result?.reportedAt ??
-              data?.data?.reportedAt ??
-              data?.result?.createdAt ??
-              data?.data?.createdAt
-          );
         } catch (err) {
           console.error("[getSingleNoShow] ❌ Failed:", err);
         }
       },
     }),
 
-    // 5) Approve a no-show (credits driver wallet)
     approveNoShow: builder.mutation({
-      query: ({
-        id,
-        adminNote,
-      }: {
-        id: string;
-        adminNote?: string;
-      }) => ({
+      query: ({ id, adminNote }: { id: string; adminNote?: string }) => ({
         url: `/v1/admin/no-shows/${id}/approve`,
         method: "PATCH",
         body: adminNote ? { adminNote } : {},
@@ -183,7 +153,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "NoShows",
         { type: "NoShows", id },
       ],
-      // 👇 DEBUG LOG: fires after the mutation succeeds/fails
       async onQueryStarted(arg, { queryFulfilled }) {
         console.log(
           "[approveNoShow] 🚀 Request payload:",
@@ -201,15 +170,8 @@ const tripsApi = tripsApiConfig.injectEndpoints({
       },
     }),
 
-    // 6) Decline a no-show
     declineNoShow: builder.mutation({
-      query: ({
-        id,
-        reason,
-      }: {
-        id: string;
-        reason?: string;
-      }) => ({
+      query: ({ id, reason }: { id: string; reason?: string }) => ({
         url: `/v1/admin/no-shows/${id}/decline`,
         method: "PATCH",
         body: { reason: reason ?? "" },
@@ -218,7 +180,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "NoShows",
         { type: "NoShows", id },
       ],
-      // 👇 DEBUG LOG: fires after the mutation succeeds/fails
       async onQueryStarted(arg, { queryFulfilled }) {
         console.log(
           "[declineNoShow] 🚀 Request payload:",
@@ -232,6 +193,125 @@ const tripsApi = tripsApiConfig.injectEndpoints({
           );
         } catch (err) {
           console.error("[declineNoShow] ❌ Failed:", err);
+        }
+      },
+    }),
+
+    // ============================================================
+    // ADMIN — Passenger Refunds (passenger reports driver)
+    // /v1/admin/driver-no-shows
+    // ============================================================
+
+    getAllPassengerRefunds: builder.query({
+      query: ({ status, page = 1, limit = 20 }: any = {}) => ({
+        url: `/v1/admin/driver-no-shows`,
+        method: "GET",
+        params: { status, page, limit },
+      }),
+      providesTags: ["PassengerRefunds"],
+      async onQueryStarted(arg, { queryFulfilled }) {
+        console.log(
+          "[getAllPassengerRefunds] 🚀 Request params:",
+          JSON.stringify(arg, null, 2)
+        );
+        try {
+          const { data } = await queryFulfilled;
+          console.log(
+            "[getAllPassengerRefunds] ✅ Full response:",
+            JSON.stringify(data, null, 2)
+          );
+          console.log(
+            "[getAllPassengerRefunds] 📦 List count:",
+            data?.result?.data?.length ?? 0
+          );
+          console.log(
+            "[getAllPassengerRefunds] 📄 Pagination meta:",
+            JSON.stringify(data?.result?.meta, null, 2)
+          );
+          if (data?.result?.data?.length) {
+            console.log(
+              "[getAllPassengerRefunds] 🧾 First item:",
+              JSON.stringify(data.result.data[0], null, 2)
+            );
+          }
+        } catch (err) {
+          console.error("[getAllPassengerRefunds] ❌ Failed:", err);
+        }
+      },
+    }),
+
+    getSinglePassengerRefund: builder.query({
+      query: (id: string) => ({
+        url: `/v1/admin/driver-no-shows/${id}`,
+        method: "GET",
+      }),
+      providesTags: (result, error, id) => [
+        { type: "PassengerRefunds", id },
+      ],
+      async onQueryStarted(id, { queryFulfilled }) {
+        console.log("[getSinglePassengerRefund] 🚀 Requesting id:", id);
+        try {
+          const { data } = await queryFulfilled;
+          console.log(
+            "[getSinglePassengerRefund] ✅ Full response:",
+            JSON.stringify(data, null, 2)
+          );
+        } catch (err) {
+          console.error("[getSinglePassengerRefund] ❌ Failed:", err);
+        }
+      },
+    }),
+
+    approvePassengerRefund: builder.mutation({
+      query: ({ id, adminNote }: { id: string; adminNote?: string }) => ({
+        url: `/v1/admin/driver-no-shows/${id}/approve`,
+        method: "PATCH",
+        body: adminNote ? { adminNote } : {},
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        "PassengerRefunds",
+        { type: "PassengerRefunds", id },
+      ],
+      async onQueryStarted(arg, { queryFulfilled }) {
+        console.log(
+          "[approvePassengerRefund] 🚀 Request payload:",
+          JSON.stringify(arg, null, 2)
+        );
+        try {
+          const { data } = await queryFulfilled;
+          console.log(
+            "[approvePassengerRefund] ✅ Response:",
+            JSON.stringify(data, null, 2)
+          );
+        } catch (err) {
+          console.error("[approvePassengerRefund] ❌ Failed:", err);
+        }
+      },
+    }),
+
+    declinePassengerRefund: builder.mutation({
+      query: ({ id, reason }: { id: string; reason?: string }) => ({
+        url: `/v1/admin/driver-no-shows/${id}/decline`,
+        method: "PATCH",
+        body: { reason: reason ?? "" },
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        "PassengerRefunds",
+        { type: "PassengerRefunds", id },
+      ],
+      async onQueryStarted(arg, { queryFulfilled }) {
+        console.log(
+          "[declinePassengerRefund] 🚀 Request payload:",
+          JSON.stringify(arg, null, 2)
+        );
+        try {
+          const { data } = await queryFulfilled;
+          console.log(
+            "[declinePassengerRefund] ✅ Response:",
+            JSON.stringify(data, null, 2)
+          );
+        } catch (err) {
+          console.error("[declinePassengerRefund] ❌ Failed:", err);
         }
       },
     }),
@@ -249,4 +329,9 @@ export const {
   useGetSingleNoShowQuery,
   useApproveNoShowMutation,
   useDeclineNoShowMutation,
+  // Passenger Refunds
+  useGetAllPassengerRefundsQuery,
+  useGetSinglePassengerRefundQuery,
+  useApprovePassengerRefundMutation,
+  useDeclinePassengerRefundMutation,
 } = tripsApi;
