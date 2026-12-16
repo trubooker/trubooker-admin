@@ -28,6 +28,7 @@ import {
   useGetAllTripsQuery,
   useGetTripRequestQuery,
   useGetAllNoShowsQuery,
+  useGetAllPassengerRefundsQuery,
 } from "@/redux/services/Slices/tripsApiSlice";
 import { debounce } from "lodash";
 import { formatDistanceStrict } from "date-fns";
@@ -54,16 +55,12 @@ const getTripDuration = (data: any) => {
   }
 };
 
-// ✅ Helper to determine if a trip's departure time has already passed
+// Helper to determine if a trip's departure time has already passed
 const isPastTrip = (trip: any) => {
   if (!trip?.departureDate) return false;
-  
-  // Combine date and time into a single string (e.g., "2026-09-21T15:57:00")
   const timeStr = trip.departureTime || "00:00:00";
   const departureDateTime = new Date(`${trip.departureDate}T${timeStr}`);
-  
   if (isNaN(departureDateTime.getTime())) return false;
-  
   return departureDateTime.getTime() < Date.now();
 };
 
@@ -119,6 +116,17 @@ const REQUEST_STATUS_FILTERS: {
 
 // Filter options for the Driver Refunds (No-Shows) tab.
 const NO_SHOW_STATUS_FILTERS: { label: string; value?: string }[] = [
+  { label: "All", value: undefined },
+  { label: "Pending", value: "pending" },
+  { label: "Approved", value: "approved" },
+  { label: "Declined", value: "declined" },
+];
+
+// Filter options for the Passenger Refunds (Driver No-Shows) tab.
+const PASSENGER_REFUND_STATUS_FILTERS: {
+  label: string;
+  value?: string;
+}[] = [
   { label: "All", value: undefined },
   { label: "Pending", value: "pending" },
   { label: "Approved", value: "approved" },
@@ -190,6 +198,12 @@ const Trips = () => {
     "pending"
   );
 
+  // Passenger Refunds (passenger reports driver)
+  const [passengerRefundPage, setPassengerRefundPage] = useState(1);
+  const [passengerRefundStatus, setPassengerRefundStatus] = useState<
+    string | undefined
+  >("pending");
+
   const [pastPage, setPastPage] = useState(1);
   const [pastSearchQuery, setPastSearchQuery] = useState("");
 
@@ -241,6 +255,17 @@ const Trips = () => {
     limit: 20,
   });
 
+  // Passenger Refunds (passenger reports driver)
+  const {
+    data: passengerRefunds,
+    isLoading: passengerRefundsLoading,
+    isFetching: passengerRefundsFetching,
+  } = useGetAllPassengerRefundsQuery({
+    status: passengerRefundStatus,
+    page: passengerRefundPage,
+    limit: 20,
+  });
+
   // Upcoming ----------------------------------------------------------
   const totalUpcomingPage = upcoming?.result?.meta?.pageCount;
   const upcomingData = upcoming?.result?.data;
@@ -276,10 +301,23 @@ const Trips = () => {
     setNoShowPage(1);
   };
 
+  // Passenger Refunds --------------------------------------------------
+  const passengerRefundData = passengerRefunds?.result?.data;
+  const totalPassengerRefundPages =
+    passengerRefunds?.result?.meta?.pageCount;
+  const onPassengerRefundPageChange = (pageNumber: number) => {
+    if (!passengerRefundsLoading && pageNumber !== passengerRefundPage) {
+      setPassengerRefundPage(pageNumber);
+    }
+  };
+  const onPassengerRefundStatusChange = (value?: string) => {
+    setPassengerRefundStatus(value);
+    setPassengerRefundPage(1);
+  };
+
   const [upcomingfiltered, setUpcomingFiltered] = useState(upcomingData);
   useEffect(() => {
     if (upcomingData) {
-      // ✅ Filter out any trip whose departure time has already passed
       const strictlyUpcoming = upcomingData.filter(
         (trip: any) => !isPastTrip(trip)
       );
@@ -367,7 +405,7 @@ const Trips = () => {
   return (
     <div>
       <Tabs defaultValue="upcoming" className="w-full">
-        <TabsList className="grid w-full lg:w-[900px] justify-start text-center h-full grid-rows-1 lg:grid-cols-5 gap-y-3 mb-5">
+        <TabsList className="grid w-full lg:w-[1100px] justify-start text-center h-full grid-rows-1 lg:grid-cols-6 gap-y-3 mb-5">
           <TabsTrigger className="me-auto lg:w-full" value="upcoming">
             Upcoming Trips
           </TabsTrigger>
@@ -382,6 +420,9 @@ const Trips = () => {
           </TabsTrigger>
           <TabsTrigger className="me-auto lg:w-full" value="no-shows">
             Driver Refunds
+          </TabsTrigger>
+          <TabsTrigger className="me-auto lg:w-full" value="passenger-refunds">
+            Passenger Refunds
           </TabsTrigger>
         </TabsList>
 
@@ -1349,7 +1390,7 @@ const Trips = () => {
                                 </div>
                               </TableCell>
 
-                              {/* Location — clickable */}
+                              {/* Location */}
                               <TableCell className="w-1/6 py-5">
                                 <div className="flex flex-col items-center gap-y-1">
                                   <CoordinatePill
@@ -1426,6 +1467,275 @@ const Trips = () => {
                   currentPage={noShowPage}
                   totalPages={totalNoShowPages}
                   onPageChange={onNoShowPageChange}
+                />
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* ============================== PASSENGER REFUNDS (DRIVER NO-SHOWS) ============================== */}
+        <TabsContent value="passenger-refunds">
+          <div className="bg-white rounded-xl p-5">
+            {/* Status filter */}
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              {PASSENGER_REFUND_STATUS_FILTERS.map((f) => {
+                const active = passengerRefundStatus === f.value;
+                return (
+                  <button
+                    key={f.label}
+                    onClick={() => onPassengerRefundStatusChange(f.value)}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium border transition ${
+                      active
+                        ? "bg-[#00B771] text-white border-[#00B771]"
+                        : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <ScrollArea className="w-full">
+              {passengerRefundsFetching || passengerRefundsLoading ? (
+                <Table className="min-w-[900px] py-2">
+                  <TableHeader>
+                    <TableRow className="text-[10px] lg:text-sm text-center">
+                      <TableHead className="text-xs font-bold w-1/5 text-left">
+                        Passenger
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/5 text-left">
+                        Driver
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/5 text-left">
+                        Trip route
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/6 text-center">
+                        Reported at
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/6 text-center">
+                        Passenger location
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/6 text-center">
+                        Status
+                      </TableHead>
+                      <TableHead className="text-xs font-bold w-1/6 text-center">
+                        Action
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                      <TableRow key={i}>
+                        {[1, 2, 3, 4, 5, 6, 7].map((j) => (
+                          <TableCell key={j}>
+                            <Skeleton className="h-4 w-full bg-gray-400" />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <>
+                  {passengerRefundData?.length > 0 ? (
+                    <ScrollArea>
+                      <Table className="min-w-[1100px] py-2">
+                        <TableHeader>
+                          <TableRow className="text-[10px] lg:text-sm text-center">
+                            <TableHead className="text-xs font-bold w-1/5 text-left">
+                              Passenger
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/5 text-left">
+                              Driver
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/5 text-left">
+                              Trip route
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/6 text-center">
+                              Reported at
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/6 text-center">
+                              Passenger location
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/6 text-center">
+                              Status
+                            </TableHead>
+                            <TableHead className="text-xs font-bold w-1/6 text-center">
+                              Action
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {passengerRefundData?.map((data: any) => (
+                            <TableRow
+                              key={data.id}
+                              className="text-xs text-center lg:text-sm"
+                            >
+                              {/* Passenger (reporter) */}
+                              <TableCell className="w-1/5 py-5 text-left">
+                                <div className="flex items-center gap-x-3">
+                                  <Avatar className="h-9 w-9">
+                                    <AvatarImage
+                                      src={data.passenger?.profileImage}
+                                    />
+                                    <AvatarFallback>
+                                      <IoPersonOutline />
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">
+                                      {data.passenger?.firstName}{" "}
+                                      {data.passenger?.lastName}
+                                    </span>
+                                    <small className="font-light">
+                                      {data.passenger?.email}
+                                    </small>
+                                    {data.passenger?.phone && (
+                                      <small className="font-light text-gray-500">
+                                        {data.passenger.phone}
+                                      </small>
+                                    )}
+                                  </div>
+                                </div>
+                              </TableCell>
+
+                              {/* Driver (reported) */}
+                              <TableCell className="w-1/5 py-5 text-left">
+                                <div className="flex flex-col">
+                                  <span className="font-medium">
+                                    {data.driver?.firstName}{" "}
+                                    {data.driver?.lastName}
+                                  </span>
+                                  <small className="font-light">
+                                    {data.driver?.email}
+                                  </small>
+                                  {data.driver?.phone && (
+                                    <small className="font-light text-gray-500">
+                                      {data.driver.phone}
+                                    </small>
+                                  )}
+                                  {data.booking?.bookingCode && (
+                                    <small className="font-light text-gray-500">
+                                      Booking: {data.booking.bookingCode}
+                                    </small>
+                                  )}
+                                </div>
+                              </TableCell>
+
+                              {/* Trip route */}
+                              <TableCell className="w-1/5 py-5 text-left">
+                                <div className="flex flex-col">
+                                  <small className="font-light flex gap-x-2">
+                                    <span className="font-normal">From:</span>{" "}
+                                    {data.trip?.departureLocation?.name ||
+                                      data.trip?.departureLocation ||
+                                      "—"}
+                                  </small>
+                                  <small className="mt-1 font-light flex gap-x-2">
+                                    <span className="font-normal">To:</span>{" "}
+                                    {data.trip?.arrivalDestination?.[0]?.name ||
+                                      data.trip?.arrivalDestination?.name ||
+                                      "—"}
+                                  </small>
+                                  {data.trip?.departureDate && (
+                                    <small className="mt-1 font-light text-gray-500">
+                                      {data.trip.departureDate}{" "}
+                                      {data.trip.departureTime}
+                                    </small>
+                                  )}
+                                </div>
+                              </TableCell>
+
+                              {/* Reported at */}
+                              <TableCell className="w-1/6 py-5">
+                                <div className="flex flex-col items-center gap-y-1">
+                                  <span className="inline-flex items-center gap-x-1 text-xs text-gray-600">
+                                    <Clock size={12} />
+                                    {formatDateTime(
+                                      data.reportedAt || data.createdAt
+                                    )}
+                                  </span>
+                                </div>
+                              </TableCell>
+
+                              {/* Passenger location */}
+                              <TableCell className="w-1/6 py-5">
+                                <div className="flex flex-col items-center gap-y-1">
+                                  <CoordinatePill
+                                    lat={data.latitude}
+                                    lng={data.longitude}
+                                  />
+                                  <small className="text-[10px] text-gray-400">
+                                    Tap to open map
+                                  </small>
+                                </div>
+                              </TableCell>
+
+                              {/* Status */}
+                              <TableCell className="w-1/6 py-5">
+                                <StatusBadge status={data?.status} />
+                              </TableCell>
+
+                              {/* Action */}
+                              <TableCell className="py-5 text-center w-[100px]">
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <span className="sr-only">Open menu</span>
+                                      <MoreHorizontal />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent
+                                    align="center"
+                                    className="cursor-pointer"
+                                  >
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        router.push(
+                                          `/trips/passenger-refunds/${data?.id}`
+                                        )
+                                      }
+                                      className="w-full text-center cursor-pointer"
+                                    >
+                                      View details
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                  ) : (
+                    <div className="flex items-center w-full h-[357px] flex-col justify-center">
+                      <Image
+                        src={"/nodata.svg"}
+                        alt=""
+                        width={200}
+                        height={200}
+                        className="object-cover me-5"
+                      />
+                      <h1 className="mt-8 text-lg text-center font-semibold">
+                        No Data
+                      </h1>
+                    </div>
+                  )}
+                </>
+              )}
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+            {totalPassengerRefundPages > 1 && (
+              <div className="pt-10">
+                <Pagination
+                  currentPage={passengerRefundPage}
+                  totalPages={totalPassengerRefundPages}
+                  onPageChange={onPassengerRefundPageChange}
                 />
               </div>
             )}
