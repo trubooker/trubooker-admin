@@ -96,8 +96,7 @@ const Slug = () => {
         <>
           <Goback
             formerPage={`Driver`}
-            presentPage={`Trip Id - #${details?.driverId}`}
-          />
+presentPage={`Trip Id - #${details?.reference ?? details?.id}`}          />
 
           <div className="flex xl:flex-row flex-col w-full mt-5 gap-4">
             <div className="flex flex-col gap-4 xl:w-[40%]">
