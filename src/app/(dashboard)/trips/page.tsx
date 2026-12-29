@@ -1,5 +1,5 @@
 "use client";
-
+import { formatCurrency } from "@/lib/utils";
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -1499,31 +1499,31 @@ const Trips = () => {
             <ScrollArea className="w-full">
               {passengerRefundsFetching || passengerRefundsLoading ? (
                 <Table className="min-w-[900px] py-2">
-                  <TableHeader>
-                    <TableRow className="text-[10px] lg:text-sm text-center">
-                      <TableHead className="text-xs font-bold w-1/5 text-left">
-                        Passenger
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/5 text-left">
-                        Driver
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/5 text-left">
-                        Trip route
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/6 text-center">
-                        Reported at
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/6 text-center">
-                        Passenger location
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/6 text-center">
-                        Status
-                      </TableHead>
-                      <TableHead className="text-xs font-bold w-1/6 text-center">
-                        Action
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
+                <TableHeader>
+  <TableRow className="text-[10px] lg:text-sm text-center">
+    <TableHead className="text-xs font-bold w-1/6 text-left">
+      Passenger
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-left">
+      Driver
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-left">
+      Trip route
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-center">
+      Amount
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-center">
+      Reported at
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-center">
+      Status
+    </TableHead>
+    <TableHead className="text-xs font-bold w-1/6 text-center">
+      Action
+    </TableHead>
+  </TableRow>
+</TableHeader>
                   <TableBody>
                     {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                       <TableRow key={i}>
@@ -1556,7 +1556,7 @@ const Trips = () => {
                               Reported at
                             </TableHead>
                             <TableHead className="text-xs font-bold w-1/6 text-center">
-                              Passenger location
+                              Amount
                             </TableHead>
                             <TableHead className="text-xs font-bold w-1/6 text-center">
                               Status
@@ -1658,6 +1658,18 @@ const Trips = () => {
                                   </span>
                                 </div>
                               </TableCell>
+
+                              {/* Amount */}
+<TableCell className="w-1/6 py-5">
+  <span className="font-semibold text-[#00B771]">
+    {formatCurrency(Number(data?.amount ?? 0))}
+  </span>
+  {data?.booking?.paymentReference && (
+    <small className="block mt-1 font-light text-gray-400">
+      {data.booking.paymentReference}
+    </small>
+  )}
+</TableCell>
 
                               {/* Passenger location */}
                               <TableCell className="w-1/6 py-5">

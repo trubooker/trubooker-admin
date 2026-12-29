@@ -92,35 +92,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         params: { status, page, limit },
       }),
       providesTags: ["NoShows"],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[getAllNoShows] 🚀 Request params:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[getAllNoShows] ✅ Full response:",
-            JSON.stringify(data, null, 2)
-          );
-          console.log(
-            "[getAllNoShows] 📦 List count:",
-            data?.result?.data?.length ?? 0
-          );
-          console.log(
-            "[getAllNoShows] 📄 Pagination meta:",
-            JSON.stringify(data?.result?.meta, null, 2)
-          );
-          if (data?.result?.data?.length) {
-            console.log(
-              "[getAllNoShows] 🧾 First no-show item:",
-              JSON.stringify(data.result.data[0], null, 2)
-            );
-          }
-        } catch (err) {
-          console.error("[getAllNoShows] ❌ Failed:", err);
-        }
-      },
     }),
 
     getSingleNoShow: builder.query({
@@ -129,18 +100,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         method: "GET",
       }),
       providesTags: (result, error, id) => [{ type: "NoShows", id }],
-      async onQueryStarted(id, { queryFulfilled }) {
-        console.log("[getSingleNoShow] 🚀 Requesting id:", id);
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[getSingleNoShow] ✅ Full response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[getSingleNoShow] ❌ Failed:", err);
-        }
-      },
     }),
 
     approveNoShow: builder.mutation({
@@ -153,21 +112,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "NoShows",
         { type: "NoShows", id },
       ],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[approveNoShow] 🚀 Request payload:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[approveNoShow] ✅ Response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[approveNoShow] ❌ Failed:", err);
-        }
-      },
     }),
 
     declineNoShow: builder.mutation({
@@ -180,21 +124,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "NoShows",
         { type: "NoShows", id },
       ],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[declineNoShow] 🚀 Request payload:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[declineNoShow] ✅ Response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[declineNoShow] ❌ Failed:", err);
-        }
-      },
     }),
 
     // ============================================================
@@ -209,35 +138,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         params: { status, page, limit },
       }),
       providesTags: ["PassengerRefunds"],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[getAllPassengerRefunds] 🚀 Request params:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[getAllPassengerRefunds] ✅ Full response:",
-            JSON.stringify(data, null, 2)
-          );
-          console.log(
-            "[getAllPassengerRefunds] 📦 List count:",
-            data?.result?.data?.length ?? 0
-          );
-          console.log(
-            "[getAllPassengerRefunds] 📄 Pagination meta:",
-            JSON.stringify(data?.result?.meta, null, 2)
-          );
-          if (data?.result?.data?.length) {
-            console.log(
-              "[getAllPassengerRefunds] 🧾 First item:",
-              JSON.stringify(data.result.data[0], null, 2)
-            );
-          }
-        } catch (err) {
-          console.error("[getAllPassengerRefunds] ❌ Failed:", err);
-        }
-      },
     }),
 
     getSinglePassengerRefund: builder.query({
@@ -248,18 +148,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
       providesTags: (result, error, id) => [
         { type: "PassengerRefunds", id },
       ],
-      async onQueryStarted(id, { queryFulfilled }) {
-        console.log("[getSinglePassengerRefund] 🚀 Requesting id:", id);
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[getSinglePassengerRefund] ✅ Full response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[getSinglePassengerRefund] ❌ Failed:", err);
-        }
-      },
     }),
 
     approvePassengerRefund: builder.mutation({
@@ -272,21 +160,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "PassengerRefunds",
         { type: "PassengerRefunds", id },
       ],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[approvePassengerRefund] 🚀 Request payload:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[approvePassengerRefund] ✅ Response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[approvePassengerRefund] ❌ Failed:", err);
-        }
-      },
     }),
 
     declinePassengerRefund: builder.mutation({
@@ -299,21 +172,6 @@ const tripsApi = tripsApiConfig.injectEndpoints({
         "PassengerRefunds",
         { type: "PassengerRefunds", id },
       ],
-      async onQueryStarted(arg, { queryFulfilled }) {
-        console.log(
-          "[declinePassengerRefund] 🚀 Request payload:",
-          JSON.stringify(arg, null, 2)
-        );
-        try {
-          const { data } = await queryFulfilled;
-          console.log(
-            "[declinePassengerRefund] ✅ Response:",
-            JSON.stringify(data, null, 2)
-          );
-        } catch (err) {
-          console.error("[declinePassengerRefund] ❌ Failed:", err);
-        }
-      },
     }),
   }),
 });

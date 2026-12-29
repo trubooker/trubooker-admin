@@ -83,14 +83,14 @@ export function DriverTable({
                         <span className="font-normal">Date:</span>{" "}
                         {data.arrivalDate}, {data?.arrivalTime}
                       </small>
-                      <small className="mt-1 font-light flex gap-x-2">
-                        <span className="font-normal">Latitude:</span>{" "}
-                        {data.departureLatlong[0].latitude}
-                      </small>
-                      <small className="mt-1 font-light flex gap-x-2">
-                        <span className="font-normal">Longitude:</span>{" "}
-                        {data.departureLatlong[0].longitude}
-                      </small>
+                     <small className="mt-1 font-light flex gap-x-2">
+  <span className="font-normal">Latitude:</span>{" "}
+  {data.departureLatlong?.[0]?.latitude ?? "N/A"}
+</small>
+<small className="mt-1 font-light flex gap-x-2">
+  <span className="font-normal">Longitude:</span>{" "}
+  {data.departureLatlong?.[0]?.longitude ?? "N/A"}
+</small>
                     </div>
                   </TableCell>
 
