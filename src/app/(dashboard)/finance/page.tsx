@@ -101,12 +101,11 @@ const Finance = () => {
 
   const revenue = report?.result;
 
-
   // DriverRefund request ----------------------------------------------------------
-
   const driverRefundRequests = driverRefundRequest?.result?.data;
 
-  const totalDriverRefundRequestsPages = driverRefundRequest?.result?.meta?.totalRecords;
+  const totalDriverRefundRequestsPages =
+    driverRefundRequest?.result?.meta?.totalRecords;
   const onDriverRefundRequestPageChange = (pageNumber: number) => {
     if (
       !driverRefundRequestsFetching &&
@@ -137,7 +136,6 @@ const Finance = () => {
   };
 
   // PassengerRefund request ----------------------------------------------------------
-
   const passengerRefundRequests = passengerRefundRequest?.result?.data;
   const totalPassengerRefundRequestsPages =
     passengerRefundRequest?.result?.meta?.totalRecords;
@@ -243,14 +241,13 @@ const Finance = () => {
           </TabsTrigger>
         </TabsList>
         <TabsContent className="w-full" value="report">
+          {/* ... unchanged report tab ... */}
           <div className="flex flex-col h-fit w-full  gap-4">
             <div className="flex flex-col xl:flex-row w-full gap-4">
               <div className="grid grid-rows-1 lg:grid-cols-1 w-full">
                 <div className="w-full">
                   <div className="grid grid-rows-1 gap-4 lg:grid-cols-3">
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -273,10 +270,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -295,11 +289,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Connector Payout Count */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -317,11 +307,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Connector Payout Amount */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -340,11 +326,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Drivers Payout Count */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -362,11 +344,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Drivers Payout Amount */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -385,11 +363,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Passenger Payout Count */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -407,11 +381,7 @@ const Finance = () => {
                         </span>
                       </CardContent>
                     </Card>
-
-                    {/* Pending Passenger Payout Amount */}
-                    <Card
-                      className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}
-                    >
+                    <Card className={`w-full h-32 border-none my-auto  bg-[--primary-orange]`}>
                       <CardContent className="text-2xl font-semibold h-full flex flex-col my-auto justify-center gap-y-2">
                         <div className="flex gap-x-3 text-white items-center">
                           <span className="flex gap-x-2 items-center">
@@ -496,6 +466,8 @@ const Finance = () => {
                   Passenger
                 </TabsTrigger>
               </TabsList>
+
+              {/* ================= DRIVER REFUND REQUESTS ================= */}
               <TabsContent value="driverRefundRequest" className="">
                 <div className="bg-white rounded-xl p-5">
                   <div className="flex gap-x-3 items-center ps-3 mb-5">
@@ -508,22 +480,25 @@ const Finance = () => {
                   <ScrollArea className="w-full">
                     {driverRefundRequestsLoading ? (
                       <>
-                        <Table className=" min-w-[700px] py-2">
+                        <Table className=" min-w-[900px] py-2">
                           <TableHeader>
                             <TableRow className="text-xs lg:text-sm text-center">
-                              <TableHead className="font-bold w-1/4 text-left">
+                              <TableHead className="font-bold w-1/6 text-left">
+                                Driver
+                              </TableHead>
+                              <TableHead className="font-bold w-1/6 text-left">
                                 Narration
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Reference
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Amount
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Status
                               </TableHead>
-                              <TableHead className="w-1/4 text-center">
+                              <TableHead className="w-1/6 text-center">
                                 Bank Details
                               </TableHead>
                             </TableRow>
@@ -531,15 +506,9 @@ const Finance = () => {
                           <TableBody>
                             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                               <TableRow key={i}>
-                                {[1, 2, 3, 4].map((i) => (
-                                  <TableCell key={i}>
-                                    <div>
-                                      <div className="w-full rounded-md">
-                                        <div>
-                                          <Skeleton className="h-4 w-1/7 bg-gray-400" />
-                                        </div>
-                                      </div>
-                                    </div>
+                                {[1, 2, 3, 4, 5].map((j) => (
+                                  <TableCell key={j}>
+                                    <Skeleton className="h-4 w-1/7 bg-gray-400" />
                                   </TableCell>
                                 ))}
                               </TableRow>
@@ -551,22 +520,25 @@ const Finance = () => {
                       <>
                         {driverRefundRequests?.length > 0 ? (
                           <ScrollArea>
-                            <Table className=" min-w-[900px] py-2">
+                            <Table className=" min-w-[1000px] py-2">
                               <TableHeader>
                                 <TableRow className="text-[10px] lg:text-sm text-center">
-                                  <TableHead className="font-bold w-1/5 text-left">
+                                  <TableHead className="font-bold w-1/6 text-left">
+                                    Driver
+                                  </TableHead>
+                                  <TableHead className="font-bold w-1/6 text-left">
                                     Narration
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Reference
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Amount
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Status
                                   </TableHead>
-                                  <TableHead className="w-1/5 text-center">
+                                  <TableHead className="w-1/6 text-center">
                                     Bank Details
                                   </TableHead>
                                 </TableRow>
@@ -577,16 +549,48 @@ const Finance = () => {
                                     key={data.id}
                                     className="text-xs text-center lg:text-sm"
                                   >
-                                    <TableCell className="w-1/5  py-5 font-medium text-left me-4">
-                                      {data?.narration}
+                                    {/* DRIVER DETAILS */}
+                                    <TableCell className="w-1/6 py-5 font-medium text-left me-4">
+                                      <div className="w-full flex gap-x-3 items-center">
+                                        <Avatar className="w-8 h-8">
+                                          <AvatarImage
+                                            src={
+                                              data?.driver?.profileImage ||
+                                              data?.driver?.user?.profileImage
+                                            }
+                                          />
+                                          <AvatarFallback>
+                                            <IoPersonOutline />
+                                          </AvatarFallback>
+                                        </Avatar>
+                                        <span className="w-full flex flex-col gap-x-2 gap-y-1 text-gray-500">
+                                          <span className="font-semibold">
+                                            {data?.driver?.firstName ||
+                                              data?.driver?.user?.firstName}{" "}
+                                            {data?.driver?.lastName ||
+                                              data?.driver?.user?.lastName}
+                                          </span>
+                                          <span className="font-medium text-xs capitalize">
+                                            {data?.driver?.email ||
+                                              data?.driver?.user?.email}
+                                          </span>
+                                          <span className="font-medium text-xs">
+                                            {data?.driver?.phone ||
+                                              data?.driver?.user?.phone}
+                                          </span>
+                                        </span>
+                                      </div>
                                     </TableCell>
-                                    <TableCell className="w-1/5 ">
+                                    <TableCell className="w-1/6 py-5 font-medium text-left me-4">
+                                      {data?.narration || data?.reason}
+                                    </TableCell>
+                                    <TableCell className="w-1/6 ">
                                       {data?.reference}
                                     </TableCell>
-                                    <TableCell className="w-1/5 ">
+                                    <TableCell className="w-1/6 ">
                                       {data?.amount}
                                     </TableCell>
-                                    <TableCell className="w-1/5 py-5">
+                                    <TableCell className="w-1/6 py-5">
                                       {data.status === "approved" ? (
                                         <div className="flex items-center mx-auto gap-x-2 p-1 rounded-full justify-center w-[100px] bg-[#CCFFCD] text-[#00B771]">
                                           <span className="w-2 h-2 bg-[#00B771] rounded-full"></span>
@@ -610,7 +614,7 @@ const Finance = () => {
                                         </div>
                                       )}
                                     </TableCell>
-                                    <TableCell className="w-1/5  py-5 text-center">
+                                    <TableCell className="w-1/6 py-5 text-center">
                                       <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                           <div className="gap-x-3 text-center flex cursor-pointer mx-auto justify-center items-center">
@@ -624,36 +628,27 @@ const Finance = () => {
                                         >
                                           <div className="flex flex-col gap-y-5">
                                             <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
+                                              <span className="font-normal text-xs text-start text-gray-500">
                                                 Account Number
                                               </span>
                                               <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.accountNumber
-                                                }
+                                                {data?.beneficiary?.accountNumber}
                                               </span>
                                             </div>
                                             <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
+                                              <span className="font-normal text-xs text-start text-gray-500">
                                                 Bank Holder Name
                                               </span>
                                               <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.bankHolderName
-                                                }
+                                                {data?.beneficiary?.bankHolderName}
                                               </span>
                                             </div>
                                             <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
+                                              <span className="font-normal text-xs text-start text-gray-500">
                                                 Bank Name
                                               </span>
                                               <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.bankName
-                                                }
+                                                {data?.beneficiary?.bankName}
                                               </span>
                                             </div>
                                           </div>
@@ -695,6 +690,8 @@ const Finance = () => {
                   )}
                 </div>
               </TabsContent>
+
+              {/* ================= PASSENGER REFUND REQUESTS ================= */}
               <TabsContent value="passengerRefundRequest" className="">
                 <div className="bg-white rounded-xl p-5">
                   <div className="flex gap-x-3 items-center ps-3 mb-5">
@@ -707,38 +704,33 @@ const Finance = () => {
                   <ScrollArea className="w-full">
                     {passengerRefundRequestsLoading ? (
                       <>
-                        <Table className=" min-w-[700px] py-2">
+                        <Table className=" min-w-[900px] py-2">
                           <TableHeader>
                             <TableRow className="text-xs lg:text-sm text-center">
-                              <TableHead className="font-bold w-1/4 text-left">
+                              <TableHead className="font-bold w-1/6 text-left">
+                                Passenger
+                              </TableHead>
+                              <TableHead className="font-bold w-1/6 text-left">
                                 Narration
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Reference
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Amount
                               </TableHead>
-                              <TableHead className="font-bold w-1/4 text-center">
+                              <TableHead className="font-bold w-1/6 text-center">
                                 Status
                               </TableHead>
-                              <TableHead className="w-1/4 text-center">
-                                Bank Details
-                              </TableHead>
+                             
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                               <TableRow key={i}>
-                                {[1, 2, 3, 4].map((i) => (
-                                  <TableCell key={i}>
-                                    <div>
-                                      <div className="w-full rounded-md">
-                                        <div>
-                                          <Skeleton className="h-4 w-1/7 bg-gray-400" />
-                                        </div>
-                                      </div>
-                                    </div>
+                                {[1, 2, 3, 4, 5].map((j) => (
+                                  <TableCell key={j}>
+                                    <Skeleton className="h-4 w-1/7 bg-gray-400" />
                                   </TableCell>
                                 ))}
                               </TableRow>
@@ -750,24 +742,25 @@ const Finance = () => {
                       <>
                         {passengerRefundRequests?.length > 0 ? (
                           <ScrollArea>
-                            <Table className=" min-w-[900px] py-2">
+                            <Table className=" min-w-[1000px] py-2">
                               <TableHeader>
                                 <TableRow className="text-[10px] lg:text-sm text-center">
-                                  <TableHead className="font-bold w-1/5 text-left">
+                                  <TableHead className="font-bold w-1/6 text-left">
+                                    Passenger
+                                  </TableHead>
+                                  <TableHead className="font-bold w-1/6 text-left">
                                     Narration
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Reference
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Amount
                                   </TableHead>
-                                  <TableHead className="font-bold w-1/5 text-center">
+                                  <TableHead className="font-bold w-1/6 text-center">
                                     Status
                                   </TableHead>
-                                  <TableHead className="w-1/5 text-center">
-                                    Bank Details
-                                  </TableHead>
+                                
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -776,16 +769,48 @@ const Finance = () => {
                                     key={data.id}
                                     className="text-xs text-center lg:text-sm"
                                   >
-                                    <TableCell className="w-1/5  py-5 font-medium text-left me-4">
-                                      {data?.narration}
+                                    {/* PASSENGER DETAILS */}
+                                    <TableCell className="w-1/6 py-5 font-medium text-left me-4">
+                                      <div className="w-full flex gap-x-3 items-center">
+                                        <Avatar className="w-8 h-8">
+                                          <AvatarImage
+                                            src={
+                                              data?.passenger?.profileImage ||
+                                              data?.passenger?.user?.profileImage
+                                            }
+                                          />
+                                          <AvatarFallback>
+                                            <IoPersonOutline />
+                                          </AvatarFallback>
+                                        </Avatar>
+                                        <span className="w-full flex flex-col gap-x-2 gap-y-1 text-gray-500">
+                                          <span className="font-semibold">
+                                            {data?.passenger?.firstName ||
+                                              data?.passenger?.user?.firstName}{" "}
+                                            {data?.passenger?.lastName ||
+                                              data?.passenger?.user?.lastName}
+                                          </span>
+                                          <span className="font-medium text-xs capitalize">
+                                            {data?.passenger?.email ||
+                                              data?.passenger?.user?.email}
+                                          </span>
+                                          <span className="font-medium text-xs">
+                                            {data?.passenger?.phone ||
+                                              data?.passenger?.user?.phone}
+                                          </span>
+                                        </span>
+                                      </div>
                                     </TableCell>
-                                    <TableCell className="w-1/5 ">
+                                    <TableCell className="w-1/6 py-5 font-medium text-left me-4">
+                                      {data?.narration || data?.reason}
+                                    </TableCell>
+                                    <TableCell className="w-1/6 ">
                                       {data?.reference}
                                     </TableCell>
-                                    <TableCell className="w-1/5 ">
+                                    <TableCell className="w-1/6 ">
                                       {data?.amount}
                                     </TableCell>
-                                    <TableCell className="w-1/5 py-5">
+                                    <TableCell className="w-1/6 py-5">
                                       {data.status === "approved" ? (
                                         <div className="flex items-center mx-auto gap-x-2 p-1 rounded-full justify-center w-[100px] bg-[#CCFFCD] text-[#00B771]">
                                           <span className="w-2 h-2 bg-[#00B771] rounded-full"></span>
@@ -809,56 +834,7 @@ const Finance = () => {
                                         </div>
                                       )}
                                     </TableCell>
-                                    <TableCell className="w-1/5  py-5 text-center">
-                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                          <div className="gap-x-3 text-center flex cursor-pointer mx-auto justify-center items-center">
-                                            Bank Details
-                                            <FaCaretDown />
-                                          </div>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent
-                                          align="start"
-                                          className="w-56 p-3"
-                                        >
-                                          <div className="flex flex-col gap-y-5">
-                                            <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
-                                                Account Number
-                                              </span>
-                                              <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.accountNumber
-                                                }
-                                              </span>
-                                            </div>
-                                            <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
-                                                Bank Holder Name
-                                              </span>
-                                              <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.bankHolderName
-                                                }
-                                              </span>
-                                            </div>
-                                            <div className="flex flex-col gap-y-2">
-                                              <span className="font-normal text-xs  text-start text-gray-500">
-                                                Bank Name
-                                              </span>
-                                              <span className="font-medium text-sm capitalize">
-                                                {
-                                                  data?.beneficiary
-                                                    ?.bankName
-                                                }
-                                              </span>
-                                            </div>
-                                          </div>
-                                        </DropdownMenuContent>
-                                      </DropdownMenu>
-                                    </TableCell>
+                                    
                                   </TableRow>
                                 ))}
                               </TableBody>
@@ -898,6 +874,7 @@ const Finance = () => {
           </div>
         </TabsContent>
         <TabsContent value="driver">
+          {/* ... unchanged drivers earnings tab ... */}
           <div className="bg-white rounded-xl p-5">
             <div className="flex gap-x-3 items-center ps-3 mb-5">
               <Search
@@ -932,15 +909,9 @@ const Finance = () => {
                     <TableBody>
                       {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                         <TableRow key={i}>
-                          {[1, 2, 3, 4].map((i) => (
-                            <TableCell key={i}>
-                              <div>
-                                <div className="w-full rounded-md">
-                                  <div>
-                                    <Skeleton className="h-4 w-1/7 bg-gray-400" />
-                                  </div>
-                                </div>
-                              </div>
+                          {[1, 2, 3, 4].map((j) => (
+                            <TableCell key={j}>
+                              <Skeleton className="h-4 w-1/7 bg-gray-400" />
                             </TableCell>
                           ))}
                         </TableRow>
@@ -981,7 +952,7 @@ const Finance = () => {
                               key={data.id}
                               className="text-xs text-center lg:text-sm"
                             >
-                              <TableCell className="w-1/6  py-5 font-medium text-left me-4">
+                              <TableCell className="w-1/6 py-5 font-medium text-left me-4">
                                 <div className="w-full flex gap-x-3 items-center">
                                   <Avatar className="w-8 h-8">
                                     <AvatarImage
@@ -1024,12 +995,11 @@ const Finance = () => {
                                   </small>
                                 </div>
                               </TableCell>
-                              <TableCell className="w-1/6  py-5">
+                              <TableCell className="w-1/6 py-5">
                                 {`${formatCurrency(
                                   data.total_earned
                                 )} / ${formatCurrency(data?.total_earned)}`}
                               </TableCell>
-
                               <TableCell className="w-1/6 py-5">
                                 {data.status === "pending" && (
                                   <div className="flex items-center mx-auto gap-x-2 p-1 rounded-full justify-center w-[110px] bg-[#FFF4E6] text-[#FFA500]">
@@ -1064,7 +1034,7 @@ const Finance = () => {
                                   </div>
                                 )}
                               </TableCell>
-                              <TableCell className="w-1/6  py-5 text-center">
+                              <TableCell className="w-1/6 py-5 text-center">
                                 <Modal
                                   trigger={
                                     <Button
@@ -1117,6 +1087,7 @@ const Finance = () => {
           </div>
         </TabsContent>
         <TabsContent value="connector">
+          {/* ... unchanged connector earnings tab ... */}
           <div className="bg-white rounded-xl p-5">
             <div className="flex gap-x-3 items-center ps-3 mb-5">
               <Search
@@ -1151,15 +1122,9 @@ const Finance = () => {
                     <TableBody>
                       {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                         <TableRow key={i}>
-                          {[1, 2, 3, 4].map((i) => (
-                            <TableCell key={i}>
-                              <div>
-                                <div className="w-full rounded-md">
-                                  <div>
-                                    <Skeleton className="h-4 w-1/7 bg-gray-400" />
-                                  </div>
-                                </div>
-                              </div>
+                          {[1, 2, 3, 4].map((j) => (
+                            <TableCell key={j}>
+                              <Skeleton className="h-4 w-1/7 bg-gray-400" />
                             </TableCell>
                           ))}
                         </TableRow>
@@ -1203,7 +1168,7 @@ const Finance = () => {
                               key={data?.id}
                               className="text-xs text-center lg:text-sm"
                             >
-                              <TableCell className=" py-5 font-medium text-left me-4">
+                              <TableCell className="py-5 font-medium text-left me-4">
                                 <div className="w-full flex gap-x-3 items-center">
                                   <Avatar className="w-8 h-8">
                                     <AvatarImage
@@ -1224,16 +1189,16 @@ const Finance = () => {
                                   </span>
                                 </div>
                               </TableCell>
-                              <TableCell className=" py-5 w-1/5">
+                              <TableCell className="py-5 w-1/5">
                                 {data.referral_count}
                               </TableCell>
-                              <TableCell className=" py-5 w-1/5 text-[--primary]">
+                              <TableCell className="py-5 w-1/5 text-[--primary]">
                                 {formatCurrency(Number(data.requested_amount))}
                               </TableCell>
-                              <TableCell className=" py-5 w-1/5">
+                              <TableCell className="py-5 w-1/5">
                                 {formatCurrency(Number(data.total_earning))}
                               </TableCell>
-                              <TableCell className=" py-5 w-1/5">
+                              <TableCell className="py-5 w-1/5">
                                 {formatCurrency(Number(data.earned_amount))}
                               </TableCell>
                               <TableCell className="py-5">
@@ -1262,7 +1227,7 @@ const Finance = () => {
                                   ""
                                 )}
                               </TableCell>
-                              <TableCell className=" py-5 text-center w-[100px]">
+                              <TableCell className="py-5 text-center w-[100px]">
                                 <Modal
                                   trigger={
                                     <Button
