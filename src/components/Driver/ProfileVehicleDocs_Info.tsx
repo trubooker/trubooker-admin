@@ -36,6 +36,7 @@ import {
   useDeleteDriversDocumentMutation,
   useGetDocumentHistoryQuery,
   useDeleteUserMutation,
+  useDeleteVehicleDocumentMutation,
 } from "@/redux/services/Slices/driverApiSlice";
 import {
   useApproveVehicleMutation,
@@ -200,7 +201,7 @@ console.log(driverId, profile);
   const [addDocument] = useAddDriversDocumentMutation();
   const [updateDocument] = useUpdateDriversDocumentMutation();
   const [deleteDocument] = useDeleteDriversDocumentMutation();
-
+const [deleteVehicleDocument] = useDeleteVehicleDocumentMutation();
   // Delete driver (user) mutation
   const [deleteUser, { isLoading: deleteUserLoading }] = useDeleteUserMutation();
 
@@ -223,28 +224,7 @@ console.log(driverId, profile);
     }
   }, [vehicle]);
 
-  // Helper function to upload file to server
-  const uploadFile = async (file: File): Promise<string> => {
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/v1/admin/drivers/add-document", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to upload file");
-      }
-
-      const data = await response.json();
-      return data.url || data.fileUrl || data.data?.url;
-    } catch (error) {
-      console.error("File upload failed:", error);
-      throw new Error("Failed to upload file. Please try again.");
-    }
-  };
+  
 
   // Helper function to map API document data to a consistent format
   const mapDocumentData = (doc: any) => {
@@ -394,6 +374,7 @@ console.log(driverId, profile);
           if (photo) {
             vehicleDocs.push({
               id: `vehicle-photo-${vehicle.id || index}-${photoIndex}`,
+              photoIndex,
               verification_type: "vehicle",
               document_type_label: `Vehicle Photo ${photoIndex + 1}`,
               status: vehicleStatus,
@@ -597,89 +578,83 @@ console.log(driverId, profile);
     }
   };
 
-  const handleUpdateDocument = async (
-    docId: string,
-    onModalClose?: () => void
-  ) => {
-    const fileInput = document.getElementById(
-      "updateDocFile"
-    ) as HTMLInputElement;
-    const file = fileInput?.files?.[0];
+const handleUpdateDocument = async (
+  docId: string,
+  onModalClose?: () => void
+) => {
+  const fileInput = document.getElementById("updateDocFile") as HTMLInputElement;
+  const file = fileInput?.files?.[0];
 
-    if (!file) {
-      toast.error("Please select a file");
-      return;
+  if (!file) {
+    toast.error("Please select a file");
+    return;
+  }
+
+  const doc =
+    selectedDoc || driverDocs?.result?.find((d: any) => d.id === docId);
+  const type = doc?.verification_type || documentType;
+
+  if (!type) {
+    toast.error("Could not determine the document type");
+    return;
+  }
+
+  setIsUploading(true);
+  const toastId = toast.loading("Updating document...");
+
+  try {
+    const formData = new FormData();
+    formData.append("document", file); // field name the backend expects
+    formData.append("documentType", type);
+
+    const name = documentName || doc?.name || doc?.document_name;
+    if (name) formData.append("name", name);
+
+    // vehicle docs (insurance / registration_doc / photo) need the vehicle id
+    if (doc?.verifiable_type === "vehicle" && doc?.vehicleId) {
+      formData.append("vehicleId", doc.vehicleId);
     }
 
-    setIsUploading(true);
-    let toastId = toast.loading("Updating document...");
+    await addDocument({ id: driverId, formData }).unwrap();
 
-    try {
-      let fileUrl: string;
-      try {
-        fileUrl = await uploadFile(file);
-      } catch (uploadError) {
-        toast.error("Failed to upload file. Please try again.", {
-          id: toastId,
-        });
-        setIsUploading(false);
-        return;
-      }
+    toast.success("Document updated successfully", { id: toastId });
+    refetchDocs();
+    refetchHistory();
+    resetDocumentForm();
+    if (fileInput) fileInput.value = "";
+    onModalClose?.();
+  } catch (error: any) {
+    console.error("Failed to update document:", error);
+    toast.error(error?.data?.message || "Failed to update document", {
+      id: toastId,
+    });
+  } finally {
+    setIsUploading(false);
+  }
+};
 
-      const doc =
-        selectedDoc || driverDocs?.result?.find((d: any) => d.id === docId);
-
-      const updateData = {
-        documents: [
-          {
-            documentType: doc?.verification_type || documentType,
-            documentUrl: fileUrl,
-            verificationData: {
-              name:
-                documentName || doc?.name || doc?.document_name || "Document",
-              updatedAt: new Date().toISOString(),
-            },
-          },
-        ],
-      };
-
-      await updateDocument({ id: docId, formData: updateData }).unwrap();
-
-      toast.success("Document updated successfully", { id: toastId });
-      refetchDocs();
-      refetchHistory();
-      resetDocumentForm();
-
-      if (fileInput) {
-        fileInput.value = "";
-      }
-
-      onModalClose?.();
-    } catch (error: any) {
-      console.error("Failed to update document:", error);
-      toast.error(error?.data?.message || "Failed to update document", {
-        id: toastId,
-      });
-    } finally {
-      setIsUploading(false);
+const handleDeleteDocument = async (doc: any, onModalClose?: () => void) => {
+  try {
+    if (doc?.verifiable_type === "vehicle") {
+      await deleteVehicleDocument({
+        vehicleId: doc.vehicleId,
+        type: doc.verification_type, // "insurance" | "registration_doc" | "vehicle"
+        photoIndex: doc.photoIndex,
+      }).unwrap();
+    } else {
+      await deleteDocument(doc.id).unwrap();
     }
-  };
+    toast.success("Document deleted successfully");
+    refetchDocs();
+    refetchHistory();
+    onModalClose?.();
+  } catch (error: any) {
+    console.error("Failed to delete document:", error);
+    toast.error(error?.data?.message || "Failed to delete document");
+  }
+};
 
-  const handleDeleteDocument = async (
-    docId: string,
-    onModalClose?: () => void
-  ) => {
-    try {
-      await deleteDocument(docId).unwrap();
-      toast.success("Document deleted successfully");
-      refetchDocs();
-      refetchHistory();
-      onModalClose?.();
-    } catch (error: any) {
-      console.error("Failed to delete document:", error);
-      toast.error(error?.data?.message || "Failed to delete document");
-    }
-  };
+
 
   const getDocumentIcon = (type: string) => {
     switch (type) {
@@ -1620,7 +1595,7 @@ console.log(driverId, profile);
                                               <Button
                                                 className="px-4 py-2 text-sm font-medium text-white bg-red-600 w-full hover:bg-red-700 rounded-md"
                                                 onClick={() =>
-                                                  handleDeleteDocument(doc?.id)
+                                                  handleDeleteDocument(doc)
                                                 }
                                               >
                                                 Yes, Delete

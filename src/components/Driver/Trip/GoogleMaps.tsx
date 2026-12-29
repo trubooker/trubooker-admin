@@ -1,63 +1,126 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   GoogleMap,
   Marker,
+  Polyline,
   DirectionsRenderer,
   useJsApiLoader,
 } from "@react-google-maps/api";
 import BouncingBall from "@/components/BounceXanimation";
+import { useTripTracking, TrackingState } from "@/hooks/useTripTracking";
 
-// Accept BOTH shapes: [lat,lng] arrays OR {latitude, longitude}
-type RawCoord = [number, number] | { latitude: number | string; longitude: number | string };
+// Accept every shape the API returns: [lat,lng], {latitude,longitude}, {lat,lng},
+// or an ARRAY of those (e.g. departureLatlong / arrivalDestination)
+type RawCoord = any;
+
+const toLatLng = (c?: RawCoord): google.maps.LatLngLiteral | null => {
+  if (c === null || c === undefined) return null;
+  if (Array.isArray(c)) {
+    if (c.length && typeof c[0] === "object" && c[0] !== null) return toLatLng(c[0]);
+    return { lat: Number(c[0]), lng: Number(c[1]) };
+  }
+  const lat = c.latitude ?? c.lat;
+  const lng = c.longitude ?? c.lng;
+  return { lat: Number(lat), lng: Number(lng) };
+};
+
+const isValid = (p: google.maps.LatLngLiteral | null): p is google.maps.LatLngLiteral =>
+  !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !(p.lat === 0 && p.lng === 0);
 
 interface MapComponentProps {
   busstop_latlong: RawCoord[];
   departure?: RawCoord;
-  arrival?: RawCoord;        // exact coords, if you ever store them
-  arrivalName?: string;      // e.g. "Lagos" — used when no arrival coords exist
+  arrival?: RawCoord;
+  arrivalName?: string;
+  /** pass these two to turn on real GPS tracking */
+  tripId?: string;
+  tripStatus?: string; // "active" | "started" => live; anything else => recorded route only
 }
 
-// normalize anything into {lat, lng} numbers
-const toLatLng = (c?: RawCoord): google.maps.LatLngLiteral | null => {
-  if (!c) return null;
-  if (Array.isArray(c)) return { lat: Number(c[0]), lng: Number(c[1]) };
-  return { lat: Number(c.latitude), lng: Number(c.longitude) };
+/** Glide the marker between GPS pings instead of teleporting it. */
+function useSmoothPosition(target: google.maps.LatLngLiteral | null, duration = 1000) {
+  const [pos, setPos] = useState<google.maps.LatLngLiteral | null>(target);
+  const posRef = useRef<google.maps.LatLngLiteral | null>(target);
+
+  useEffect(() => {
+    if (!target) {
+      posRef.current = null;
+      setPos(null);
+      return;
+    }
+    const from = posRef.current;
+    // first fix, or a big jump (reconnect after a long gap): snap, don't glide
+    if (!from || Math.abs(from.lat - target.lat) + Math.abs(from.lng - target.lng) > 0.01) {
+      posRef.current = target;
+      setPos(target);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / duration);
+      const p = {
+        lat: from.lat + (target.lat - from.lat) * k,
+        lng: from.lng + (target.lng - from.lng) * k,
+      };
+      posRef.current = p;
+      setPos(p);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target?.lat, target?.lng, duration]);
+
+  return pos;
+}
+
+const STATE_UI: Record<TrackingState, { dot: string; text: string }> = {
+  idle: { dot: "bg-gray-400", text: "Recorded route" },
+  connecting: { dot: "bg-amber-500", text: "Connecting…" },
+  waiting: { dot: "bg-amber-500", text: "Waiting for the driver's location…" },
+  live: { dot: "bg-green-500", text: "Live" },
+  stale: { dot: "bg-amber-500", text: "No recent update" },
+  offline: { dot: "bg-red-500", text: "Connection lost — reconnecting…" },
 };
 
-// is this a usable coordinate?
-const isValid = (p: google.maps.LatLngLiteral | null): p is google.maps.LatLngLiteral =>
-  !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !(p.lat === 0 && p.lng === 0);
-
-const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapComponentProps) => {
-  const [directionsResponse, setDirectionsResponse] = useState<google.maps.DirectionsResult | null>(null);
-  const [carPosition, setCarPosition] = useState<google.maps.LatLngLiteral | null>(null);
-
-  const pathRef = useRef<google.maps.LatLng[]>([]);
-  const stepRef = useRef(0);
+const MapComponent = ({
+  busstop_latlong,
+  departure,
+  arrival,
+  arrivalName,
+  tripId,
+  tripStatus,
+}: MapComponentProps) => {
+  const [directionsResponse, setDirectionsResponse] =
+    useState<google.maps.DirectionsResult | null>(null);
+  const [follow, setFollow] = useState(true);
+  const mapRef = useRef<google.maps.Map | null>(null);
 
   const { isLoaded } = useJsApiLoader({
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API || "",
     libraries: ["places"],
   });
 
-  // 1. fetch the route once
+  const isLive = tripStatus === "active" || tripStatus === "started";
+  const { position, trail, state, secondsSinceUpdate } = useTripTracking(
+    tripId,
+    isLive
+  );
+
+  const target = position ? { lat: position.lat, lng: position.lng } : null;
+  const smoothPos = useSmoothPosition(isLive ? target : null);
+
+  // planned route (grey) — fetched once per trip
   useEffect(() => {
     if (!isLoaded) return;
 
     const originPt = toLatLng(departure);
-    if (!isValid(originPt)) {
-      //console.error("Invalid/missing departure coordinate", originPt);
-      return;
-    }
+    if (!isValid(originPt)) return;
 
     const stops = (busstop_latlong ?? []).map(toLatLng).filter(isValid);
 
-    // Decide the destination:
-    //   1) exact arrival coords if provided
-    //   2) the arrival NAME (string) — Google geocodes it
-    //   3) fallback: the last bus stop
     let destination: string | google.maps.LatLngLiteral | null = null;
     let waypointStops = stops;
 
@@ -65,57 +128,37 @@ const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapC
     if (isValid(arrivalCoord)) {
       destination = arrivalCoord;
     } else if (arrivalName && arrivalName.trim()) {
-      destination = `${arrivalName.trim()}, Nigeria`; // qualify to avoid ambiguity
+      destination = `${arrivalName.trim()}, Nigeria`;
     } else if (stops.length > 0) {
       destination = stops[stops.length - 1];
-      waypointStops = stops.slice(0, -1); // last stop becomes destination
+      waypointStops = stops.slice(0, -1);
     }
+    if (!destination) return;
 
-    if (!destination) {
-      console.error("No usable destination (no arrival coords, name, or bus stops)");
-      return;
-    }
-
-    const waypoints = waypointStops.map((location) => ({ location, stopover: true }));
-
-    const service = new window.google.maps.DirectionsService();
-    service.route(
+    new window.google.maps.DirectionsService().route(
       {
         origin: originPt,
         destination,
-        waypoints,
+        waypoints: waypointStops.map((location) => ({ location, stopover: true })),
         travelMode: window.google.maps.TravelMode.DRIVING,
       },
       (result, status) => {
-        if (status === "OK" && result) {
-          setDirectionsResponse(result);
-          pathRef.current = result.routes[0].overview_path; // road-following points
-          stepRef.current = 0;
-          setCarPosition(originPt);
-        } else {
-          console.error("Directions error:", status);
-        }
+        if (status === "OK" && result) setDirectionsResponse(result);
+        else console.error("Directions error:", status);
       }
     );
   }, [isLoaded, departure, arrival, arrivalName, busstop_latlong]);
 
-  // 2. animate the car along the route
+  // keep the vehicle in view while "follow" is on
   useEffect(() => {
-    if (!pathRef.current.length) return;
+    if (follow && isLive && target && mapRef.current) {
+      mapRef.current.panTo(target);
+    }
+  }, [target?.lat, target?.lng, follow, isLive]);
 
-    const interval = setInterval(() => {
-      const path = pathRef.current;
-      if (stepRef.current >= path.length) {
-        clearInterval(interval); // reached destination
-        return;
-      }
-      const point = path[stepRef.current];
-      setCarPosition({ lat: point.lat(), lng: point.lng() });
-      stepRef.current += 1;
-    }, 300); // lower = faster
-
-    return () => clearInterval(interval);
-  }, [directionsResponse]);
+  const onLoad = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+  }, []);
 
   if (!isLoaded) {
     return (
@@ -126,7 +169,8 @@ const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapC
   }
 
   const origin = toLatLng(departure);
-  if (!isValid(origin)) {
+  const center = target ?? (isValid(origin) ? origin : null);
+  if (!center) {
     return (
       <div className="h-[500px] w-full border rounded-md flex items-center justify-center">
         Loading trip location...
@@ -134,17 +178,35 @@ const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapC
     );
   }
 
-  const driverIcon = {
-    url: "/car.svg",
-    scaledSize: new google.maps.Size(60, 60),
+  const trailPath = trail.map((p) => ({ lat: p.lat, lng: p.lng }));
+  const ui = STATE_UI[state];
+  const label =
+    state === "live" && secondsSinceUpdate !== null
+      ? `Live · updated ${secondsSinceUpdate}s ago`
+      : state === "stale" && secondsSinceUpdate !== null
+        ? `No update for ${secondsSinceUpdate}s`
+        : state === "idle" && trailPath.length === 0
+          ? "No GPS data recorded for this trip"
+          : ui.text;
+
+  const vehicleIcon: google.maps.Symbol = {
+    path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+    scale: 6,
+    rotation: position?.heading ?? 0,
+    fillColor: "#2563eb",
+    fillOpacity: 1,
+    strokeColor: "#ffffff",
+    strokeWeight: 2,
   };
 
   return (
-    <div style={{ height: "500px", width: "100%" }}>
+    <div className="relative" style={{ height: "500px", width: "100%" }}>
       <GoogleMap
-        center={carPosition ?? origin}
-        zoom={9}
+        center={center}
+        zoom={isLive && target ? 14 : 9}
         mapContainerStyle={{ height: "100%", width: "100%" }}
+        onLoad={onLoad}
+        onDragStart={() => setFollow(false)}
         options={{
           zoomControl: true,
           mapTypeControl: false,
@@ -152,13 +214,33 @@ const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapC
           fullscreenControl: true,
         }}
       >
-        {carPosition && <Marker position={carPosition} icon={driverIcon} />}
-
+        {/* planned route */}
         {directionsResponse && (
           <DirectionsRenderer
             directions={directionsResponse}
-            options={{ suppressMarkers: false, preserveViewport: true }}
+            options={{
+              suppressMarkers: false,
+              preserveViewport: true,
+              polylineOptions: {
+                strokeColor: "#9ca3af",
+                strokeOpacity: 0.8,
+                strokeWeight: 4,
+              },
+            }}
           />
+        )}
+
+        {/* where the vehicle has actually been */}
+        {trailPath.length > 1 && (
+          <Polyline
+            path={trailPath}
+            options={{ strokeColor: "#2563eb", strokeOpacity: 0.9, strokeWeight: 5 }}
+          />
+        )}
+
+        {/* the vehicle */}
+        {isLive && smoothPos && (
+          <Marker position={smoothPos} icon={vehicleIcon} zIndex={1000} />
         )}
 
         {(busstop_latlong ?? [])
@@ -168,355 +250,32 @@ const MapComponent = ({ busstop_latlong, departure, arrival, arrivalName }: MapC
             <Marker key={i} position={pos} />
           ))}
       </GoogleMap>
+
+      {/* status badge */}
+      <div className="absolute top-3 left-3 flex items-center gap-2 rounded-md bg-white/95 px-3 py-1.5 text-xs shadow border">
+        <span
+          className={`inline-block h-2 w-2 rounded-full ${ui.dot} ${
+            state === "live" ? "animate-pulse" : ""
+          }`}
+        />
+        <span>{label}</span>
+      </div>
+
+      {/* re-centre after the admin has dragged the map away */}
+      {isLive && target && !follow && (
+        <button
+          type="button"
+          onClick={() => {
+            setFollow(true);
+            mapRef.current?.panTo(target);
+          }}
+          className="absolute bottom-6 left-3 rounded-md bg-white px-3 py-1.5 text-xs shadow border hover:bg-gray-50"
+        >
+          Follow vehicle
+        </button>
+      )}
     </div>
   );
 };
 
 export default MapComponent;
-
-// "use client";
-
-// import React, { useState, useEffect } from "react";
-// import {
-//   GoogleMap,
-//   Marker,
-//   DirectionsRenderer,
-//   useJsApiLoader,
-// } from "@react-google-maps/api";
-// import { io } from "socket.io-client";
-// import BouncingBall from "@/components/BounceXanimation";
-
-// type Coord = {
-//   latitude: string;
-//   longitude: string;
-// };
-
-// interface BusStop {
-//   name: string;
-//   time_of_arrival: string;
-// }
-
-// interface MapComponentProps {
-//   busStops: BusStop[];
-//   busstop_latlong: Coord[];
-//   departure?: Coord;
-//   arrival?: Coord;
-// }
-
-// const MapComponent = ({
-//   busStops,
-//   busstop_latlong,
-//   departure,
-//   arrival,
-// }: MapComponentProps) => {
-//   const [currentLocation, setCurrentLocation] = useState({
-//     lat: 0,
-//     lng: 0,
-//   });
-
-//   const [directionsResponse, setDirectionsResponse] = useState<any>(null);
-
-//   const { isLoaded } = useJsApiLoader({
-//     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API || "",
-//     libraries: ["places"],
-//   });
-
-//   // Set initial map location when departure becomes available
-//   useEffect(() => {
-//     if (departure?.latitude && departure?.longitude) {
-//       setCurrentLocation({
-//         lat: Number(departure.latitude),
-//         lng: Number(departure.longitude),
-//       });
-//     }
-//   }, [departure]);
-
-//   // Socket listener
-//   useEffect(() => {
-//     const socket = io("http://localhost:3000/api/socket");
-
-//     socket.on(
-//       "driverLocation",
-//       (newLocation: { latitude: number; longitude: number }) => {
-//         setCurrentLocation({
-//           lat: Number(newLocation?.latitude ?? 0),
-//           lng: Number(newLocation?.longitude ?? 0),
-//         });
-//       }
-//     );
-
-//     return () => {
-//       socket.disconnect();
-//     };
-//   }, []);
-
-//   // Load directions
-//   useEffect(() => {
-//     if (
-//       !isLoaded ||
-//       !departure ||
-//       !arrival ||
-//       !departure.latitude ||
-//       !departure.longitude ||
-//       !arrival.latitude ||
-//       !arrival.longitude
-//     ) {
-//       return;
-//     }
-
-//     const directionsService = new window.google.maps.DirectionsService();
-
-//     const waypoints =
-//       busstop_latlong?.slice(1, -1).map((stop) => ({
-//         location: {
-//           lat: Number(stop?.latitude ?? 0),
-//           lng: Number(stop?.longitude ?? 0),
-//         },
-//         stopover: true,
-//       })) || [];
-
-//     directionsService.route(
-//       {
-//         origin: {
-//           lat: Number(departure.latitude),
-//           lng: Number(departure.longitude),
-//         },
-//         destination: {
-//           lat: Number(arrival.latitude),
-//           lng: Number(arrival.longitude),
-//         },
-//         waypoints,
-//         travelMode: window.google.maps.TravelMode.DRIVING,
-//       },
-//       (result, status) => {
-//         if (status === window.google.maps.DirectionsStatus.OK) {
-//           setDirectionsResponse(result);
-//         } else {
-//           console.error("Error fetching directions:", status);
-//         }
-//       }
-//     );
-//   }, [isLoaded, departure, arrival, busstop_latlong]);
-
-//   if (!isLoaded) {
-//     return (
-//       <div className="relative h-[500px] w-full border rounded-md p-4 justify-center text-center text-lg my-auto flex flex-col">
-//         <div className="absolute inset-y-0 left-40 flex gap-x-3 italic items-center">
-//           Map loading <BouncingBall />
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   // Wait until coordinates are available
-//   if (!departure || !arrival) {
-//     return (
-//       <div className="h-[500px] w-full border rounded-md flex items-center justify-center">
-//         Loading trip location...
-//       </div>
-//     );
-//   }
-
-//   const driverIcon = {
-//     url: "/car.svg",
-//     scaledSize: new google.maps.Size(80, 80),
-//   };
-
-//   return (
-//     <div style={{ height: "500px", width: "100%" }}>
-//       <GoogleMap
-//         center={currentLocation}
-//         zoom={13}
-//         mapContainerStyle={{ height: "100%", width: "100%" }}
-//         options={{
-//           zoomControl: true,
-//           zoomControlOptions: {
-//             position: google.maps.ControlPosition.RIGHT_CENTER,
-//           },
-//           mapTypeControl: false,
-//           streetViewControl: false,
-//           fullscreenControl: true,
-//         }}
-//       >
-//         <Marker position={currentLocation} icon={driverIcon} />
-
-//         {directionsResponse && (
-//           <DirectionsRenderer directions={directionsResponse} />
-//         )}
-
-//         {busstop_latlong?.map((stop, index) => (
-//           <Marker
-//             key={index}
-//             position={{
-//               lat: Number(stop?.latitude ?? 0),
-//               lng: Number(stop?.longitude ?? 0),
-//             }}
-//           />
-//         ))}
-//       </GoogleMap>
-//     </div>
-//   );
-// };
-
-// export default MapComponent;
-// "use client";
-
-// import React, { useState, useEffect } from "react";
-// import {
-//   GoogleMap,
-//   Marker,
-//   DirectionsRenderer,
-//   useJsApiLoader,
-// } from "@react-google-maps/api";
-// import { io } from "socket.io-client";
-// import BouncingBall from "@/components/BounceXanimation";
-
-// type Coord = {
-//   latitude: string;
-//   longitude: string;
-// };
-// interface BusStop {
-//   name: string;
-//   time_of_arrival: string;
-// }
-
-// interface MapComponentProps {
-//   busStops: BusStop[] | [];
-//   busstop_latlong: Coord[] | [];
-//   departure: Coord;
-//   arrival: Coord;
-// }
-
-// const MapComponent = ({
-//   busStops,
-//   busstop_latlong,
-//   departure,
-//   arrival,
-// }: MapComponentProps) => {
-//   const [currentLocation, setCurrentLocation] = useState({
-//     lat: Number(departure.latitude ?? 0),
-//     lng: Number(departure.longitude ?? 0),
-//   });
-//   const [directionsResponse, setDirectionsResponse] = useState<any>(null);
-
-//   const { isLoaded } = useJsApiLoader({
-//     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API || "",
-//     libraries: ["places"],
-//   });
-
-//   // Uncomment when the updated versions with drivers new position is being sent back from the backend
-
-//   useEffect(() => {
-//     const socket = io(); // Connect to the server
-
-//     // Listen for real-time driver location updates
-//     socket.on(
-//       "driverLocation",
-//       (newLocation: { latitude: number; longitude: number }) => {
-//         setCurrentLocation({
-//           lat: Number(newLocation.latitude ?? 0),
-//           lng: Number(newLocation.longitude ?? 0),
-//         });
-//       }
-//     );
-
-//     // Cleanup when the component unmounts
-//     return () => {
-//       socket.disconnect();
-//     };
-//   }, [currentLocation]);
-
-//   useEffect(() => {
-//     if (isLoaded && busstop_latlong?.length > 1) {
-//       const directionsService = new window.google.maps.DirectionsService();
-
-//       const waypoints = busstop_latlong?.slice(1, -1).map((stop) => ({
-//         location: {
-//           lat: Number(stop.latitude ?? 0),
-//           lng: Number(stop.longitude ?? 0),
-//         },
-//         stopover: true,
-//       }));
-
-//       directionsService.route(
-//         {
-//           origin: {
-//             lat: Number(departure.latitude ?? 0),
-//             lng: Number(departure.longitude ?? 0),
-//           },
-//           destination: {
-//             lat: Number(arrival.latitude ?? 0),
-//             lng: Number(arrival.longitude ?? 0),
-//           },
-//           waypoints: waypoints,
-//           travelMode: window.google.maps.TravelMode.DRIVING,
-//         },
-//         (result, status) => {
-//           if (status === window.google.maps.DirectionsStatus.OK) {
-//             setDirectionsResponse(result);
-//           } else {
-//             console.error(`Error fetching directions: ${status}`);
-//           }
-//         }
-//       );
-//     }
-//   }, [isLoaded, busStops, busstop_latlong, departure, arrival]);
-
-//   if (!isLoaded)
-//     return (
-//       <div className="relative h-[500px] w-full border rounded-md p-4 justify-center text-center text-lg my-auto flex flex-col">
-//         <div className="absolute inset-y-0 left-40 flex gap-x-3 italic items-center">
-//           Map loading <BouncingBall />
-//         </div>
-//       </div>
-//     );
-
-//   const driverIcon = {
-//     url: "/car.svg",
-//     scaledSize: new google.maps.Size(80, 80),
-//   };
-
-//   return (
-//     <div style={{ height: "500px", width: "100%" }}>
-//       <GoogleMap
-//         center={currentLocation}
-//         zoom={13}
-//         mapContainerStyle={{ height: "100%", width: "100%" }}
-//         options={{
-//           zoomControl: true, // Show zoom controls
-//           zoomControlOptions: {
-//             position: google.maps.ControlPosition.RIGHT_CENTER, // Position of zoom controls
-//           },
-//           mapTypeControl: false, // Show map type controls (satellite/map)
-//           mapTypeControlOptions: {
-//             style: google.maps.MapTypeControlStyle.DROPDOWN_MENU, // Set control style
-//             position: google.maps.ControlPosition.TOP_LEFT, // Position of map type controls
-//           },
-//           streetViewControl: false, // Hide street view control
-//           fullscreenControl: true, // Hide fullscreen control
-//         }}
-//       >
-//         {/* Driver Marker */}
-//         <Marker position={currentLocation} icon={driverIcon} />
-
-//         {/* Directions Renderer */}
-//         {directionsResponse && (
-//           <DirectionsRenderer directions={directionsResponse} />
-//         )}
-
-//         {/* Bus Stops */}
-//         {busstop_latlong?.map((stop, index) => (
-//           <Marker
-//             key={index}
-//             position={{
-//               lat: Number(stop.latitude ?? 0),
-//               lng: Number(stop.longitude ?? 0),
-//             }}
-//           />
-//         ))}
-//       </GoogleMap>
-//     </div>
-//   );
-// };
-
-// export default MapComponent;
